@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!--
+  ÜBUNGSSEITEN-VORLAGE – Hinweis für Claude:
+  Eine einzige Datei, läuft ohne Server, ohne Konto, ohne Internet-Dienste (Fortschritt im Browser gespeichert).
+  ALLE Inhalte stehen im Block CONFIG weiter unten. Für eine neue Übungsseite normalerweise nur CONFIG austauschen
+  (Titel, Fach, Klasse, Themen, Aufgaben, Spickzettel, Texte) und die Farben in :root anpassen.
+  Die Beispielinhalte („Einheiten & Umrechnen“) sind nur ein Platzhalter – komplett ersetzen.
+  Details: ANLEITUNG-FUER-CLAUDE.txt
+-->
+<title>Umstellen von Gleichungen · Übungsseite</title>
+<style>
+:root{
+  --bg:#f6f4ef;--card:#fff;--soft:#fbfaf7;--ink:#16161d;--mut:#64636c;--line:#e7e3da;--line2:#d8d3c7;
+  --acc:#0f766e;--acc2:#0b5c56;--accSoft:#e3f4f1;--ok:#14855a;--okSoft:#e3f5ec;--bad:#c2410c;--badSoft:#fff0e6;
+  --gold:#b7791f;--goldSoft:#fff6df;--r:16px;
+  --serif:Georgia,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+button{font:inherit;cursor:pointer;color:inherit}
+h1,h2,h3{font-family:var(--serif);letter-spacing:-.01em;margin:0}
+.wrap{width:min(1080px,calc(100% - 32px));margin:0 auto}
+.srOnly{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* App-Leiste: Level, XP, Serie, Abzeichen */
+.appbar{position:sticky;top:0;z-index:20;background:#f6f4efe8;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.appbarIn{display:flex;align-items:center;gap:12px;min-height:64px}
+.brand{font:700 18px var(--serif);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{display:block;font:600 12px var(--sans);color:var(--mut)}
+.hud{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.hudItem{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.hudItem b{font-weight:800}
+.lvlBar{width:60px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.lvlBar i{display:block;height:100%;background:var(--acc);width:0;transition:width .5s}
+
+/* Startbereich */
+.hero{padding:44px 0 10px}
+.eyebrow{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.hero h1{font-size:clamp(34px,5vw,54px);line-height:1.05;margin:8px 0 10px}
+.hero p{font-size:18px;color:var(--mut);max-width:640px;margin:0}
+.section{margin-top:34px}
+.section h2{font-size:26px;margin-bottom:4px}
+.section>p{margin:0 0 16px;color:var(--mut)}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.level{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:16px 18px;transition:.15s}
+.level:hover{transform:translateY(-1px);border-color:var(--line2)}
+.level.active{border-color:var(--acc);background:var(--accSoft)}
+.level b{display:block;font-size:18px}.level span{color:var(--mut);font-size:14px}
+.missions{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.mission{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;transition:.15s}
+.mission:hover{transform:translateY(-1px);border-color:var(--line2);box-shadow:0 6px 18px #0000000d}
+.mIcon{font-size:28px;width:44px;height:44px;display:grid;place-items:center;background:var(--soft);border-radius:12px}
+.mission b{display:block;font-size:16px}.mission small{color:var(--mut)}
+.ring{--p:0;width:40px;height:40px;border-radius:50%;background:conic-gradient(var(--ok) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring:after{content:attr(data-t);width:32px;height:32px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:11px;font-weight:800}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line2);background:var(--card);font-weight:700}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}.btn.primary:hover{background:var(--acc2)}
+.btn.ghost{background:transparent}
+
+/* Spiel */
+.game{scroll-margin-top:80px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;margin:28px 0;box-shadow:0 10px 30px #00000010}
+.gameHead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
+.gameHead h2{font-size:28px}.gameHead .meta{color:var(--mut);font-size:14px}
+.dots{display:flex;gap:6px;margin:4px 0 18px}.dots i{flex:1;height:7px;border-radius:9px;background:var(--line)}
+.dots i.ok{background:var(--ok)}.dots i.bad{background:#f0a37a}.dots i.now{background:var(--acc)}
+.promptCard{background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:28px 22px;text-align:center}
+.typeTag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);background:var(--accSoft);border-radius:99px;padding:3px 10px;margin-bottom:12px}
+.prompt{font-size:22px;line-height:1.5}
+.blank{width:150px;font:inherit;font-size:20px;text-align:center;border:none;border-bottom:3px solid var(--acc);background:transparent;padding:2px 6px;outline:none}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:18px}
+.choice{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;text-align:left}
+.choice:hover{border-color:var(--line2)}.choice.sel{border-color:var(--acc);background:var(--accSoft)}
+.choice.right{border-color:var(--ok);background:var(--okSoft)}.choice.wrong{border-color:var(--bad);background:var(--badSoft)}
+.sortList{display:flex;flex-direction:column;gap:8px;max-width:460px;margin:16px auto 0}
+.sortItem{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 10px;text-align:left}
+.sortItem span{flex:1;font-weight:600}.sortItem button{border:1px solid var(--line);background:var(--soft);border-radius:8px;width:34px;height:30px}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.feedback{min-height:54px;margin-top:16px;border-radius:14px;padding:12px 16px;font-weight:600;display:none}
+.feedback.ok{display:block;background:var(--okSoft);color:var(--ok)}
+.feedback.bad{display:block;background:var(--badSoft);color:var(--bad)}
+.feedback.info{display:block;background:var(--goldSoft);color:var(--gold)}
+.feedback small{display:block;font-weight:500;color:var(--ink);margin-top:4px}
+.result{text-align:center;padding:10px 0}
+.stars{font-size:46px;letter-spacing:6px;margin:6px 0}
+.result h2{font-size:32px}.result p{color:var(--mut)}
+
+/* Abzeichen + Toast + Konfetti */
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.badge{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.badge .e{font-size:30px}.badge b{display:block;font-size:14px}.badge small{color:var(--mut);font-size:12px}
+.badge.locked{opacity:.35;filter:grayscale(1)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;border-radius:14px;padding:12px 18px;font-weight:700;box-shadow:0 10px 30px #0004;transition:transform .35s;z-index:50}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.confetti{position:fixed;top:-12px;width:9px;height:14px;z-index:60;pointer-events:none;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}.pop{animation:pop .4s}
+
+/* Spickzettel */
+.cheat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px}
+.cheat h3{font-size:18px;margin:14px 0 6px}.cheat h3:first-child{margin-top:0}
+.cheat table{width:100%;border-collapse:collapse;font-size:15px}.cheat td,.cheat th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+.cheat th{background:var(--soft)}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:40px 0 30px}
+@media(max-width:720px){.levels{grid-template-columns:1fr}.hud .lbl{display:none}.game{padding:18px}.prompt{font-size:19px}.brand small{display:none}}
+@media print{.appbar,.hero,.section:not(.printMe),.game,footer,.tools,.noPrint{display:none!important}body{background:#fff}.cheat{border:none;padding:0}}
+</style>
+</head>
+<body>
+
+<header class="appbar"><div class="wrap appbarIn">
+  <div class="brand" id="brand">Übungsseite<small></small></div>
+  <div class="hud">
+    <div class="hudItem" title="Dein Level">🎖️ <span class="lbl">Level</span> <b id="lvl">1</b><div class="lvlBar"><i id="lvlBar"></i></div></div>
+    <div class="hudItem" title="Erfahrungspunkte">⭐ <b id="xp">0</b><span class="lbl">XP</span></div>
+    <div class="hudItem" title="Richtige Antworten in Folge">🔥 <b id="streak">0</b></div>
+    <div class="hudItem" title="Abzeichen">🏅 <b id="badgeCount">0</b></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section class="hero" id="hero">
+    <div class="eyebrow" id="eyebrow"></div>
+    <h1 id="title"></h1>
+    <p id="intro"></p>
+  </section>
+
+  <section class="section">
+    <h2>1 · Wähle deinen Schwierigkeitsgrad</h2>
+    <p>Du kannst jederzeit wechseln. Höhere Stufen bringen mehr XP.</p>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <section class="section" id="missionSection">
+    <h2>2 · Wähle eine Mission</h2>
+    <p>Jede Mission hat <span id="roundLen">5</span> Aufgaben. Der Ring zeigt, wie viel du auf dieser Stufe schon geschafft hast.</p>
+    <div class="missions" id="missions"></div>
+    <div class="tools">
+      <button class="btn" id="cheatBtn">📄 Spickzettel ansehen</button>
+      <button class="btn ghost" id="resetBtn">↺ Fortschritt zurücksetzen</button>
+    </div>
+  </section>
+
+  <section class="game" id="game" hidden aria-live="polite"></section>
+
+  <section class="section">
+    <h2>Deine Abzeichen</h2>
+    <p>Sammle sie alle!</p>
+    <div class="badges" id="badges"></div>
+  </section>
+
+  <section class="section printMe" id="cheatSection" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">
+      <h2 id="cheatTitle">Spickzettel</h2>
+      <button class="btn noPrint" onclick="window.print()">🖨️ Drucken</button>
+    </div>
+    <div class="cheat" id="cheat"></div>
+  </section>
+</main>
+<footer id="footer"></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   CONFIG – HIER alle Inhalte anpassen (Claude: nur diesen Block ersetzen)
+   Aufgabentypen:
+     {type:"gap",    q:"Text mit ___ Lücke", a:["Lösung","Alternative"], hint:"Tipp", explain:"Erklärung"}
+     {type:"choice", q:"Frage", options:["A","B","C"], a:0, hint:"…", explain:"…"}      (a = Index der richtigen Option)
+     {type:"truefalse", q:"Aussage", a:true, hint:"…", explain:"…"}
+     {type:"sort",   q:"Bringe in die richtige Reihenfolge", items:["1.","2.","3."], hint:"…", explain:"…"} (items in RICHTIGER Reihenfolge)
+   Jede Mission hat Aufgaben für die Stufen basis / standard / profi (je mind. so viele wie roundLength).
+   ===================================================================== */
+const CONFIG = {
+  storageKey: "umstellen-von-gleichungen-k11",
+  subject: "Mathematik · Klasse 11",
+  title: "Umstellen von Gleichungen",
+  intro: "Isoliere die Variable – von einfachen linearen Gleichungen bis zu Formeln aus der Physik. Mit Tipps, Erklärungen und Abzeichen. Dein Fortschritt wird auf diesem Gerät gespeichert.",
+  teacher: "Jonas König",
+  roundLength: 5,
+  levels: {
+    basis:    {name:"Basis",    text:"Grundlagen sicher üben",    xp:10, icon:"🌱"},
+    standard: {name:"Standard", text:"Typische Aufgaben",         xp:15, icon:"⚡"},
+    profi:    {name:"Profi",    text:"Knifflig – für Ehrgeizige", xp:20, icon:"🏆"}
+  },
+  missions: [
+    { id:"linear", icon:"⚖️", title:"Lineare Gleichungen", sub:"x allein auf eine Seite bringen",
+      basis:[
+        {type:"gap", q:"x + 7 = 12   →   x = ___", a:["5"], hint:"Rechne auf beiden Seiten −7.", explain:"x + 7 = 12 | −7  →  x = 5."},
+        {type:"gap", q:"3x = 21   →   x = ___", a:["7"], hint:"Teile beide Seiten durch 3.", explain:"3x = 21 | :3  →  x = 7."},
+        {type:"gap", q:"x − 4 = 9   →   x = ___", a:["13"], hint:"Die Umkehrung von −4 ist +4.", explain:"x − 4 = 9 | +4  →  x = 13."},
+        {type:"gap", q:"x : 5 = 3   →   x = ___", a:["15"], hint:"Die Umkehrung von „geteilt durch 5“ ist „mal 5“.", explain:"x : 5 = 3 | ·5  →  x = 15."},
+        {type:"choice", q:"Welcher erste Schritt ist bei 2x + 3 = 11 sinnvoll?", options:["auf beiden Seiten −3","auf beiden Seiten ·2","nur links −3"], a:0, hint:"Erst die Zahl ohne x wegschaffen – und immer auf beiden Seiten.", explain:"2x + 3 = 11 | −3  →  2x = 8 | :2  →  x = 4."},
+        {type:"truefalse", q:"Aus 4x = 20 folgt x = 16.", a:false, hint:"Bei „4 mal x“ musst du teilen, nicht subtrahieren.", explain:"4x = 20 | :4  →  x = 5."}
+      ],
+      standard:[
+        {type:"gap", q:"5x − 8 = 17   →   x = ___", a:["5"], hint:"Erst +8, dann :5.", explain:"5x = 25  →  x = 5."},
+        {type:"gap", q:"3(x + 2) = 24   →   x = ___", a:["6"], hint:"Klammer auflösen oder gleich durch 3 teilen.", explain:"3(x + 2) = 24 | :3  →  x + 2 = 8  →  x = 6."},
+        {type:"gap", q:"7x + 4 = 3x + 20   →   x = ___", a:["4"], hint:"Bring alle x nach links: −3x.", explain:"4x + 4 = 20  →  4x = 16  →  x = 4."},
+        {type:"choice", q:"Löse 2x − 5 = 4x + 7.", options:["x = 6","x = −6","x = 1"], a:1, hint:"−2x auf beiden Seiten, dann −7.", explain:"−5 = 2x + 7  →  −12 = 2x  →  x = −6."},
+        {type:"truefalse", q:"Bei 2 − x = 9 ist x = −7.", a:true, hint:"Erst −2, dann mal (−1).", explain:"−x = 7  →  x = −7."},
+        {type:"gap", q:"x/4 + 3 = 8   →   x = ___", a:["20"], hint:"Erst −3, dann ·4.", explain:"x/4 = 5  →  x = 20."}
+      ],
+      profi:[
+        {type:"gap", q:"2(3x − 1) − 4(x − 2) = 12   →   x = ___", a:["3"], hint:"Klammern auflösen – Achtung: −4 · (−2) = +8.", explain:"6x − 2 − 4x + 8 = 12  →  2x + 6 = 12  →  x = 3."},
+        {type:"gap", q:"(x + 1)/3 = (x − 1)/2   →   x = ___", a:["5"], hint:"Mit 6 multiplizieren (Hauptnenner).", explain:"2(x + 1) = 3(x − 1)  →  2x + 2 = 3x − 3  →  x = 5."},
+        {type:"choice", q:"Löse 0,5x + 1,2 = 0,3x + 2.", options:["x = 4","x = 0,4","x = 16"], a:0, hint:"−0,3x und −1,2 auf beiden Seiten.", explain:"0,2x = 0,8  →  x = 4."},
+        {type:"truefalse", q:"Die Gleichung 3(x + 2) = 3x + 6 hat genau eine Lösung.", a:false, hint:"Löse die Klammer auf und vergleiche beide Seiten.", explain:"Beide Seiten sind gleich (3x + 6) – jede Zahl ist eine Lösung (allgemeingültig)."},
+        {type:"truefalse", q:"Die Gleichung 2x + 5 = 2x + 1 hat keine Lösung.", a:true, hint:"Was bleibt übrig, wenn du −2x rechnest?", explain:"Es bleibt 5 = 1 – ein Widerspruch. Die Lösungsmenge ist leer."},
+        {type:"gap", q:"¾x − 2 = 7   →   x = ___", a:["12"], hint:"Erst +2, dann durch ¾ teilen (= mal 4/3).", explain:"¾x = 9  →  x = 9 · 4/3 = 12."}
+      ]},
+    { id:"formeln", icon:"🔧", title:"Formeln umstellen", sub:"Physik & Geometrie",
+      basis:[
+        {type:"choice", q:"Stelle U = R · I nach I um.", options:["I = U / R","I = U · R","I = R / U"], a:0, hint:"I wird mit R multipliziert – also durch R teilen.", explain:"U = R · I | :R  →  I = U / R."},
+        {type:"choice", q:"Stelle s = v · t nach t um.", options:["t = s · v","t = s / v","t = v / s"], a:1, hint:"Teile beide Seiten durch v.", explain:"s = v · t | :v  →  t = s / v."},
+        {type:"choice", q:"Stelle A = a · b nach b um.", options:["b = A − a","b = A / a","b = a / A"], a:1, hint:"b wird mit a multipliziert.", explain:"A = a · b | :a  →  b = A / a."},
+        {type:"gap", q:"F = m · a mit F = 12 N und a = 3 m/s².   m = ___ kg", a:["4"], hint:"Erst nach m umstellen: m = F / a.", explain:"m = 12 : 3 = 4 kg."},
+        {type:"truefalse", q:"Aus u = 4a folgt a = u / 4.", a:true, hint:"Teile beide Seiten durch 4.", explain:"u = 4a | :4  →  a = u / 4."},
+        {type:"choice", q:"Stelle y = x + c nach x um.", options:["x = y + c","x = y − c","x = c − y"], a:1, hint:"Die Umkehrung von +c ist −c.", explain:"y = x + c | −c  →  x = y − c."}
+      ],
+      standard:[
+        {type:"choice", q:"Stelle u = 2a + 2b nach a um.", options:["a = (u − 2b) / 2","a = u/2 − 2b","a = u − b/2"], a:0, hint:"Erst −2b, dann :2.", explain:"u − 2b = 2a  →  a = (u − 2b) / 2 = u/2 − b."},
+        {type:"choice", q:"Stelle y = m · x + b nach x um.", options:["x = (y − b) / m","x = y/m − b","x = (y + b) / m"], a:0, hint:"Erst −b, dann :m.", explain:"y − b = m · x  →  x = (y − b) / m."},
+        {type:"choice", q:"Stelle ρ = m / V nach V um.", options:["V = m · ρ","V = m / ρ","V = ρ / m"], a:1, hint:"Erst ·V, dann :ρ.", explain:"ρ · V = m  →  V = m / ρ."},
+        {type:"gap", q:"Für y = 2x + 3 und y = 11 gilt x = ___", a:["4"], hint:"11 = 2x + 3 – jetzt nach x auflösen.", explain:"2x = 8  →  x = 4."},
+        {type:"truefalse", q:"Aus A = ½ · g · h folgt h = 2A / g.", a:true, hint:"Erst ·2, dann :g.", explain:"2A = g · h  →  h = 2A / g."},
+        {type:"choice", q:"Stelle E = ½ · m · v² nach m um.", options:["m = 2E / v²","m = E / (2v²)","m = 2v² / E"], a:0, hint:"Erst ·2, dann durch v² teilen.", explain:"2E = m · v²  →  m = 2E / v²."}
+      ],
+      profi:[
+        {type:"choice", q:"Stelle E = ½ · m · v² nach v um (v > 0).", options:["v = √(2E / m)","v = 2E / m","v = √(E / (2m))"], a:0, hint:"Erst v² isolieren, dann die Wurzel ziehen.", explain:"v² = 2E / m  →  v = √(2E / m)."},
+        {type:"choice", q:"Stelle A = π · r² nach r um (r > 0).", options:["r = A / π","r = √(A / π)","r = √A / π"], a:1, hint:"Erst :π, dann Wurzel.", explain:"r² = A / π  →  r = √(A / π)."},
+        {type:"choice", q:"Linsengleichung: Stelle 1/f = 1/g + 1/b nach f um.", options:["f = g + b","f = g·b / (g + b)","f = (g + b) / (g·b)"], a:1, hint:"Rechte Seite auf einen Bruch bringen, dann den Kehrwert bilden.", explain:"1/f = (b + g) / (g·b)  →  f = g·b / (g + b)."},
+        {type:"choice", q:"Stelle K = K₀ · (1 + p/100) nach p um.", options:["p = 100 · (K/K₀ − 1)","p = K/K₀ − 100","p = 100 · K/K₀ − 1"], a:0, hint:"Erst :K₀, dann −1, dann ·100.", explain:"K/K₀ = 1 + p/100  →  p/100 = K/K₀ − 1  →  p = 100 · (K/K₀ − 1)."},
+        {type:"truefalse", q:"Aus V = ⅓ · π · r² · h folgt h = 3V / (π · r²).", a:true, hint:"Erst ·3, dann durch π·r² teilen.", explain:"3V = π · r² · h  →  h = 3V / (π · r²)."},
+        {type:"choice", q:"Pendel: Stelle T = 2π · √(l / g) nach l um.", options:["l = g · T² / (4π²)","l = T² / (4π² · g)","l = 4π² · g / T²"], a:0, hint:"Erst :2π, dann quadrieren, dann ·g.", explain:"T/(2π) = √(l/g)  →  T²/(4π²) = l/g  →  l = g · T² / (4π²)."}
+      ]},
+    { id:"potenzen", icon:"√", title:"Bruch-, Potenz- & Wurzelgleichungen", sub:"Quadrieren, Wurzel ziehen, Definitionsmenge",
+      basis:[
+        {type:"gap", q:"x² = 49 (x > 0)   →   x = ___", a:["7"], hint:"Welche positive Zahl ergibt mal sich selbst 49?", explain:"x = √49 = 7."},
+        {type:"gap", q:"√x = 6   →   x = ___", a:["36"], hint:"Quadriere beide Seiten.", explain:"x = 6² = 36."},
+        {type:"gap", q:"12 / x = 3   →   x = ___", a:["4"], hint:"Erst ·x, dann :3.", explain:"12 = 3x  →  x = 4."},
+        {type:"choice", q:"x² = 25 hat die Lösungen …", options:["nur x = 5","x = 5 und x = −5","keine"], a:1, hint:"Auch (−5)² ergibt 25.", explain:"x = 5 oder x = −5."},
+        {type:"truefalse", q:"x³ = 8 hat die Lösung x = 2.", a:true, hint:"2 · 2 · 2 = ?", explain:"2³ = 8, also x = 2."},
+        {type:"gap", q:"2x² = 32 (x > 0)   →   x = ___", a:["4"], hint:"Erst :2, dann Wurzel.", explain:"x² = 16  →  x = 4."}
+      ],
+      standard:[
+        {type:"gap", q:"√(x + 3) = 5   →   x = ___", a:["22"], hint:"Quadrieren: x + 3 = 25.", explain:"x + 3 = 25  →  x = 22. Probe: √25 = 5 ✓"},
+        {type:"gap", q:"6 / (x − 1) = 2   →   x = ___", a:["4"], hint:"Mit (x − 1) multiplizieren.", explain:"6 = 2(x − 1)  →  x − 1 = 3  →  x = 4."},
+        {type:"choice", q:"Löse (x − 2)² = 9.", options:["x = 5 oder x = −1","nur x = 5","x = 11 oder x = −7"], a:0, hint:"x − 2 = 3 oder x − 2 = −3.", explain:"x = 2 + 3 = 5 oder x = 2 − 3 = −1."},
+        {type:"truefalse", q:"Bei 4 / x = 2 darf x = 0 sein.", a:false, hint:"Durch welche Zahl darf man nie teilen?", explain:"x = 0 ist ausgeschlossen (Definitionsmenge). Lösung: x = 2."},
+        {type:"gap", q:"x³ + 5 = 32   →   x = ___", a:["3"], hint:"Erst −5, dann dritte Wurzel.", explain:"x³ = 27  →  x = 3."},
+        {type:"choice", q:"Löse 2^x = 32.", options:["x = 4","x = 5","x = 16"], a:1, hint:"2 · 2 · 2 · … wie oft bis 32?", explain:"2⁵ = 32, also x = 5."}
+      ],
+      profi:[
+        {type:"gap", q:"√(2x − 1) = x − 2   →   x = ___", a:["5"], hint:"Quadrieren, quadratische Gleichung lösen – und unbedingt die Probe machen!", explain:"2x − 1 = x² − 4x + 4  →  x² − 6x + 5 = 0  →  x = 1 oder x = 5. Probe: nur x = 5 passt (√9 = 3)."},
+        {type:"choice", q:"Löse 3 / (x + 1) = 2 / (x − 1).", options:["x = 5","x = 1","x = −5"], a:0, hint:"Über Kreuz multiplizieren.", explain:"3(x − 1) = 2(x + 1)  →  3x − 3 = 2x + 2  →  x = 5."},
+        {type:"truefalse", q:"√x = −3 hat die Lösung x = 9.", a:false, hint:"Mach die Probe: Was ist √9?", explain:"√9 = 3, nicht −3. Eine Wurzel ist nie negativ – keine Lösung."},
+        {type:"gap", q:"10^x = 1000   →   x = ___", a:["3"], hint:"Wie viele Nullen hat 1000?", explain:"10³ = 1000, also x = 3."},
+        {type:"choice", q:"Stelle eˣ = 5 nach x um.", options:["x = ln 5","x = 5 / e","x = √5"], a:0, hint:"Die Umkehrung der e-Funktion ist der natürliche Logarithmus.", explain:"x = ln 5 ≈ 1,61."},
+        {type:"gap", q:"x⁴ = 81 (x > 0)   →   x = ___", a:["3"], hint:"Zweimal die Wurzel ziehen.", explain:"x² = 9  →  x = 3."}
+      ]},
+    { id:"schritte", icon:"🧭", title:"Umformungsschritte", sub:"Reihenfolge, Regeln, Fehler finden",
+      basis:[
+        {type:"sort", q:"Löse 3x + 4 = 19. Bringe die Zeilen in die richtige Reihenfolge.", items:["3x + 4 = 19","3x = 15   | −4","x = 5   | :3"], hint:"Zuerst die Zahl ohne x wegschaffen.", explain:"3x + 4 = 19 → 3x = 15 → x = 5."},
+        {type:"truefalse", q:"Man darf beide Seiten einer Gleichung durch 0 teilen.", a:false, hint:"Was ist 5 : 0?", explain:"Durch 0 darf man nie teilen."},
+        {type:"choice", q:"Was bedeutet „Äquivalenzumformung“?", options:["Die Lösungsmenge bleibt gleich","Die Gleichung wird kürzer","x wird immer positiv"], a:0, hint:"„Äquivalent“ heißt „gleichwertig“.", explain:"Eine Äquivalenzumformung verändert die Lösungsmenge nicht."},
+        {type:"choice", q:"Was rechnest du bei x − 9 = 2?", options:["+9 auf beiden Seiten","−9 auf beiden Seiten","·9 auf beiden Seiten"], a:0, hint:"Die Umkehrung von −9.", explain:"x − 9 = 2 | +9  →  x = 11."},
+        {type:"truefalse", q:"Was man links rechnet, muss man auch rechts rechnen.", a:true, hint:"Denk an eine Waage.", explain:"Nur so bleibt die Gleichung im Gleichgewicht."},
+        {type:"sort", q:"Löse x/2 − 1 = 3. Bringe die Zeilen in die richtige Reihenfolge.", items:["x/2 − 1 = 3","x/2 = 4   | +1","x = 8   | ·2"], hint:"Erst +1, dann ·2.", explain:"x/2 − 1 = 3 → x/2 = 4 → x = 8."}
+      ],
+      standard:[
+        {type:"sort", q:"Löse 2(x − 3) = 10. Bringe die Zeilen in die richtige Reihenfolge.", items:["2(x − 3) = 10","2x − 6 = 10   | Klammer auflösen","2x = 16   | +6","x = 8   | :2"], hint:"Zuerst die Klammer.", explain:"2x − 6 = 10 → 2x = 16 → x = 8."},
+        {type:"choice", q:"Bei 5x = 3x + 8: Was ist ein guter erster Schritt?", options:["−3x auf beiden Seiten",":5 auf beiden Seiten","+8 auf beiden Seiten"], a:0, hint:"Alle x auf eine Seite bringen.", explain:"2x = 8  →  x = 4."},
+        {type:"truefalse", q:"Quadrieren ist immer eine Äquivalenzumformung.", a:false, hint:"Aus x = 3 wird x² = 9 – das gilt aber auch für x = −3.", explain:"Quadrieren kann Scheinlösungen erzeugen. Deshalb immer die Probe machen!"},
+        {type:"choice", q:"Wo steckt der Fehler?  4x + 2 = 10  →  4x = 12  →  x = 3", options:["Im ersten Schritt: Es muss −2 heißen","Im zweiten Schritt","Es gibt keinen Fehler"], a:0, hint:"Was ist 10 − 2?", explain:"Richtig: 4x = 8  →  x = 2."},
+        {type:"sort", q:"Stelle s = v · t + s₀ nach t um. Bringe die Zeilen in die richtige Reihenfolge.", items:["s = v · t + s₀","s − s₀ = v · t   | −s₀","t = (s − s₀) / v   | :v"], hint:"Erst s₀ wegschaffen, dann durch v teilen.", explain:"t = (s − s₀) / v."},
+        {type:"truefalse", q:"Multipliziert man eine Gleichung mit −1, ändern sich auf beiden Seiten alle Vorzeichen.", a:true, hint:"Probiere es mit −x = 4.", explain:"−x = 4 | ·(−1)  →  x = −4."}
+      ],
+      profi:[
+        {type:"sort", q:"Löse √(x + 5) = x − 1. Bringe die Zeilen in die richtige Reihenfolge.", items:["√(x + 5) = x − 1","x + 5 = x² − 2x + 1   | quadrieren","0 = x² − 3x − 4","x = 4 oder x = −1","Probe: nur x = 4 passt"], hint:"Quadrieren → quadratische Gleichung → Probe.", explain:"Für x = −1 gilt √4 = 2, aber x − 1 = −2. Also nur x = 4."},
+        {type:"choice", q:"Wo steckt der Fehler?  x² = 3x  →  x = 3", options:["Die Lösung x = 0 geht verloren (es wurde durch x geteilt)","Es muss x = 9 heißen","Es gibt keinen Fehler"], a:0, hint:"Darf man einfach durch x teilen?", explain:"Besser: x² − 3x = 0  →  x(x − 3) = 0  →  x = 0 oder x = 3."},
+        {type:"truefalse", q:"Teilt man x² = 5x durch x, kann man eine Lösung verlieren.", a:true, hint:"Was ist, wenn x = 0 ist?", explain:"x = 0 ist auch eine Lösung – sie geht beim Teilen durch x verloren."},
+        {type:"sort", q:"Stelle 1/f = 1/g + 1/b nach b um. Bringe die Zeilen in die richtige Reihenfolge.", items:["1/f = 1/g + 1/b","1/b = 1/f − 1/g","1/b = (g − f) / (f · g)","b = f · g / (g − f)"], hint:"Erst 1/b isolieren, dann auf einen Bruch bringen, dann Kehrwert.", explain:"b = f · g / (g − f)."},
+        {type:"choice", q:"Löse (x + 2) / (x − 3) = 0.", options:["x = −2","x = 3","x = −2 und x = 3"], a:0, hint:"Ein Bruch ist 0, wenn der Zähler 0 ist – der Nenner darf nicht 0 sein.", explain:"x + 2 = 0  →  x = −2. x = 3 ist nicht erlaubt (Nenner 0)."},
+        {type:"truefalse", q:"Die Umformung a · x = b  →  x = b / a gilt nur für a ≠ 0.", a:true, hint:"Durch 0 darf man nicht teilen.", explain:"Für a = 0 ist die Division nicht erlaubt."}
+      ]}
+  ],
+  cheatsheet: [
+    {title:"Goldene Regel", rows:[["Waage","Was du links rechnest, rechnest du auch rechts."],["Ziel","Die gesuchte Variable steht allein auf einer Seite."],["Probe","Lösung in die Ausgangsgleichung einsetzen – stimmt es?"]]},
+    {title:"Umkehroperationen", rows:[["+ a","− a"],["· a","÷ a  (a ≠ 0)"],["x²","√  (Achtung: ± beachten!)"],["√x","quadrieren (dann Probe!)"],["aˣ","Logarithmus: x = logₐ(…);  eˣ → ln"]]},
+    {title:"Reihenfolge beim Umstellen", rows:[["1.","Klammern auflösen, Brüche wegmultiplizieren"],["2.","Alle Terme mit x auf eine Seite"],["3.","Zahlen ohne x auf die andere Seite (±)"],["4.","Durch den Faktor vor x teilen"]]},
+    {title:"Typische Formeln", rows:[["U = R · I","I = U / R  ·  R = U / I"],["s = v · t","t = s / v  ·  v = s / t"],["E = ½ m v²","m = 2E / v²  ·  v = √(2E / m)"],["y = m x + b","x = (y − b) / m"]]},
+    {title:"Stolperfallen", rows:[["Nie durch 0 teilen","Bei Brüchen: Nenner ≠ 0 (Definitionsmenge)"],["Nicht durch x teilen","Sonst kann x = 0 als Lösung verloren gehen"],["Quadrieren","Kann Scheinlösungen erzeugen → Probe!"],["Minus vor Klammer","Alle Vorzeichen in der Klammer drehen"]]}
+  ],
+  wrongMsgs: ["Knapp daneben – schau dir den Tipp an!","Fast! Versuch’s noch einmal.","Kein Problem – Fehler sind zum Lernen da.","Nicht ganz. Denk an die Waage!","Noch nicht – prüf jeden Umformungsschritt."],
+  rightMsgs: ["Richtig! 🎉","Stark! 💪","Genau so! ✅","Sauber umgestellt! ⭐","Volltreffer! 🎯"],
+  levelNames: ["Neuling","Umformer:in","Waagen-Profi","Formel-Könner:in","Gleichungs-Expert:in","Meister:in","Legende"]
+};
+/* ===================== Ende CONFIG – ab hier Technik ===================== */
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>String(s).toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!?]$/,'').replace(/(\d)\s+(?=\d{3}\b)/g,'$1').replace(/,/g,'.');
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+const BADGES=[
+  {id:"first",e:"🌱",n:"Erster Treffer",d:"Erste richtige Antwort"},
+  {id:"streak5",e:"🔥",n:"Heiße Serie",d:"5 richtig in Folge"},
+  {id:"streak10",e:"🚀",n:"Unaufhaltsam",d:"10 richtig in Folge"},
+  {id:"perfect",e:"💎",n:"Fehlerfrei",d:"Eine Mission ohne Fehler"},
+  {id:"allBasis",e:"🧩",n:"Fundament",d:"Alle Missionen auf Basis"},
+  {id:"profi",e:"🏆",n:"Profi",d:"Eine Profi-Mission geschafft"},
+  {id:"xp500",e:"⭐",n:"500 XP",d:"500 Erfahrungspunkte"},
+  {id:"master",e:"👑",n:"Meisterstück",d:"Alle Missionen auf allen Stufen"}
+];
+const fresh={xp:0,level:"basis",done:{},badges:{},bestStreak:0};
+let state;try{state={...fresh,...JSON.parse(localStorage.getItem(CONFIG.storageKey)||"{}")}}catch(e){state={...fresh}}
+let streak=0, run=null;
+function save(){try{localStorage.setItem(CONFIG.storageKey,JSON.stringify(state))}catch(e){}updateHud()}
+
+function lvlInfo(xp){const per=100;const l=Math.floor(xp/per)+1;return{l,pct:(xp%per)/per*100,name:CONFIG.levelNames[Math.min(l-1,CONFIG.levelNames.length-1)]}}
+function updateHud(){
+  const i=lvlInfo(state.xp);$("#lvl").textContent=i.l;$("#lvlBar").style.width=i.pct+"%";
+  $("#lvl").parentElement.title="Level "+i.l+" · "+i.name;
+  $("#xp").textContent=state.xp;$("#streak").textContent=streak;
+  $("#badgeCount").textContent=Object.keys(state.badges).length;renderBadges();
+}
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("show"),2600)}
+function confetti(n=60){const c=["#0f766e","#14855a","#f5b301","#e8457a","#2f8bff"];for(let i=0;i<n;i++){const d=document.createElement("i");d.className="confetti";d.style.left=Math.random()*100+"vw";d.style.background=pick(c);d.style.animationDelay=Math.random()*.5+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),2400)}}
+function award(id){if(state.badges[id])return;state.badges[id]=Date.now();const b=BADGES.find(x=>x.id===id);toast("Neues Abzeichen: "+b.e+" "+b.n);confetti(40);save()}
+
+function renderStart(){
+  document.title=CONFIG.title+" · Übungsseite";
+  $("#brand").innerHTML=esc(CONFIG.title)+"<small>"+esc(CONFIG.subject)+"</small>";
+  $("#eyebrow").textContent=CONFIG.subject;$("#title").textContent=CONFIG.title;$("#intro").textContent=CONFIG.intro;
+  $("#roundLen").textContent=CONFIG.roundLength;
+  $("#footer").textContent=CONFIG.teacher+" · "+CONFIG.subject;
+  $("#levels").innerHTML=Object.entries(CONFIG.levels).map(([k,v])=>`<button class="level ${state.level===k?'active':''}" data-l="${k}"><b>${v.icon} ${esc(v.name)}</b><span>${esc(v.text)} · +${v.xp} XP</span></button>`).join("");
+  document.querySelectorAll(".level").forEach(b=>b.onclick=()=>{state.level=b.dataset.l;save();renderStart()});
+  $("#missions").innerHTML=CONFIG.missions.map(m=>{const p=state.done[m.id+"-"+state.level]||0;return `<button class="mission" data-m="${m.id}"><span class="mIcon">${m.icon}</span><span><b>${esc(m.title)}</b><small>${esc(m.sub||"")}</small></span><span class="ring" style="--p:${p}" data-t="${p}%"></span></button>`}).join("");
+  document.querySelectorAll(".mission").forEach(b=>b.onclick=()=>startMission(b.dataset.m));
+  $("#cheatTitle").textContent="Spickzettel · "+CONFIG.title;
+  $("#cheat").innerHTML=CONFIG.cheatsheet.map(s=>`<h3>${esc(s.title)}</h3><table>${s.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>`).join("");
+  updateHud();
+}
+function renderBadges(){$("#badges").innerHTML=BADGES.map(b=>`<div class="badge ${state.badges[b.id]?'':'locked'}"><div class="e">${b.e}</div><b>${b.n}</b><small>${b.d}</small></div>`).join("")}
+
+function startMission(id){
+  const m=CONFIG.missions.find(x=>x.id===id);const pool=m[state.level]||[];
+  run={m,qs:shuffle(pool).slice(0,CONFIG.roundLength),i:0,results:[],tries:0,hint:false};
+  $("#game").hidden=false;showQ();$("#game").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function header(){const lv=CONFIG.levels[state.level];return `<div class="gameHead"><div><div class="meta">${run.m.icon} ${esc(lv.name)} · Aufgabe ${run.i+1} von ${run.qs.length}</div><h2>${esc(run.m.title)}</h2></div><button class="btn ghost" id="quit">✕ Beenden</button></div><div class="dots">${run.qs.map((_,k)=>`<i class="${k<run.i?(run.results[k]?'ok':'bad'):k===run.i?'now':''}"></i>`).join("")}</div>`}
+const TYPE={gap:"Lücke füllen",choice:"Auswählen",truefalse:"Richtig oder falsch?",sort:"Sortieren"};
+function showQ(){
+  const q=run.qs[run.i];run.tries=0;run.hint=false;run.sel=null;
+  let body="";
+  if(q.type==="gap"){const parts=esc(q.q).split("___");body=`<div class="prompt">${parts[0]}<input class="blank" id="ans" autocomplete="off" aria-label="Antwort">${parts[1]||""}</div>`}
+  else if(q.type==="choice"){run.order=shuffle(q.options.map((o,k)=>k));body=`<div class="prompt">${esc(q.q)}</div><div class="choices">${run.order.map(k=>`<button class="choice" data-k="${k}">${esc(q.options[k])}</button>`).join("")}</div>`}
+  else if(q.type==="truefalse"){body=`<div class="prompt">${esc(q.q)}</div><div class="choices"><button class="choice" data-k="1">✔ Richtig</button><button class="choice" data-k="0">✘ Falsch</button></div>`}
+  else if(q.type==="sort"){run.cur=shuffle(q.items);if(run.cur.join()===q.items.join())run.cur.reverse();body=`<div class="prompt">${esc(q.q)}</div><div class="sortList" id="sortList"></div>`}
+  $("#game").innerHTML=header()+`<div class="promptCard"><span class="typeTag">${TYPE[q.type]}</span>${body}</div><div class="feedback" id="fb"></div><div class="actions"><button class="btn" id="hintBtn">💡 Tipp</button><button class="btn primary" id="check">Prüfen</button></div>`;
+  $("#quit").onclick=()=>{$("#game").hidden=true;renderStart()};
+  $("#hintBtn").onclick=()=>{run.hint=true;fb("info","💡 "+esc(q.hint||"Lies die Aufgabe noch einmal genau."))};
+  $("#check").onclick=check;
+  if(q.type==="gap"){const a=$("#ans");a.focus();a.onkeydown=e=>{if(e.key==="Enter")check()}}
+  if(q.type==="choice"||q.type==="truefalse")document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{document.querySelectorAll(".choice").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");run.sel=+b.dataset.k});
+  if(q.type==="sort")drawSort();
+}
+function drawSort(){$("#sortList").innerHTML=run.cur.map((t,k)=>`<div class="sortItem"><b>${k+1}.</b><span>${esc(t)}</span><button data-k="${k}" data-d="-1" aria-label="nach oben">▲</button><button data-k="${k}" data-d="1" aria-label="nach unten">▼</button></div>`).join("");
+  document.querySelectorAll(".sortItem button").forEach(b=>b.onclick=()=>{const k=+b.dataset.k,j=k+ +b.dataset.d;if(j<0||j>=run.cur.length)return;[run.cur[k],run.cur[j]]=[run.cur[j],run.cur[k]];drawSort()})}
+function fb(cls,html){const el=$("#fb");el.className="feedback "+cls;el.innerHTML=html}
+function isRight(q){
+  if(q.type==="gap"){const v=norm($("#ans").value);if(!v)return null;return q.a.some(x=>norm(x)===v)}
+  if(q.type==="choice"){if(run.sel===null)return null;return run.sel===q.a}
+  if(q.type==="truefalse"){if(run.sel===null)return null;return (run.sel===1)===q.a}
+  if(q.type==="sort")return run.cur.join("|")===q.items.join("|");
+}
+function solution(q){return q.type==="gap"?q.a[0]:q.type==="choice"?q.options[q.a]:q.type==="truefalse"?(q.a?"Richtig":"Falsch"):q.items.join(" → ")}
+function check(){
+  const q=run.qs[run.i];const r=isRight(q);
+  if(r===null){fb("info","Bitte zuerst eine Antwort eingeben oder auswählen.");return}
+  run.tries++;
+  if(r){
+    streak++;state.bestStreak=Math.max(state.bestStreak,streak);
+    let gain=CONFIG.levels[state.level].xp;if(run.tries>1||run.hint)gain=Math.round(gain/2);if(streak>=3)gain+=5;
+    state.xp+=gain;run.results[run.i]=run.tries===1;
+    fb("ok",pick(CONFIG.rightMsgs)+` <span style="float:right">+${gain} XP${streak>=3?" · 🔥 Serie!":""}</span><small>${esc(q.explain||"")}</small>`);
+    award("first");if(streak>=5)award("streak5");if(streak>=10)award("streak10");if(state.xp>=500)award("xp500");
+    $("#xp").parentElement.classList.remove("pop");void $("#xp").offsetWidth;$("#xp").parentElement.classList.add("pop");
+    save();next();
+  }else{
+    streak=0;updateHud();
+    if(run.tries<2){fb("bad",esc(pick(CONFIG.wrongMsgs))+`<small>💡 ${esc(q.hint||"")}</small>`);
+      if(q.type==="choice"||q.type==="truefalse"){document.querySelectorAll(".choice.sel").forEach(b=>{b.classList.add("wrong");b.classList.remove("sel")});run.sel=null}}
+    else{run.results[run.i]=false;fb("bad",`Die Lösung ist: <b>${esc(solution(q))}</b><small>${esc(q.explain||"")}</small>`);
+      if(q.type==="choice"||q.type==="truefalse")document.querySelectorAll(".choice").forEach(b=>{const k=+b.dataset.k;if(q.type==="choice"?k===q.a:(k===1)===q.a)b.classList.add("right")});
+      next()}
+  }
+}
+function next(){const b=$("#check");b.textContent=run.i+1<run.qs.length?"Weiter →":"Auswertung";$("#hintBtn").hidden=true;
+  b.onclick=()=>{run.i++;run.i<run.qs.length?showQ():finish()};b.focus()}
+function finish(){
+  const ok=run.results.filter(Boolean).length,n=run.qs.length,pct=Math.round(ok/n*100);
+  const key=run.m.id+"-"+state.level;state.done[key]=Math.max(state.done[key]||0,pct);
+  if(pct===100)award("perfect");if(state.level==="profi"&&pct>=60)award("profi");
+  if(CONFIG.missions.every(m=>(state.done[m.id+"-basis"]||0)>=60))award("allBasis");
+  if(CONFIG.missions.every(m=>Object.keys(CONFIG.levels).every(l=>(state.done[m.id+"-"+l]||0)>=60)))award("master");
+  save();const stars=pct>=90?3:pct>=60?2:pct>=30?1:0;if(stars>=2)confetti();
+  const msg=stars===3?"Hervorragend!":stars===2?"Gut gemacht!":stars===1?"Ein Anfang – nochmal üben lohnt sich!":"Nicht aufgeben – schau in den Spickzettel und versuch es erneut.";
+  $("#game").innerHTML=`<div class="result"><div class="stars">${"★".repeat(stars)}${"☆".repeat(3-stars)}</div><h2>${msg}</h2><p>${ok} von ${n} beim ersten Versuch richtig · Level ${lvlInfo(state.xp).l} (${esc(lvlInfo(state.xp).name)})</p><div class="actions"><button class="btn primary" id="again">↻ Nochmal</button><button class="btn" id="back">Andere Mission</button></div></div>`;
+  $("#again").onclick=()=>startMission(run.m.id);$("#back").onclick=()=>{$("#game").hidden=true;renderStart();$("#missionSection").scrollIntoView({behavior:"smooth"})};
+}
+$("#cheatBtn").onclick=()=>{const s=$("#cheatSection");s.hidden=!s.hidden;if(!s.hidden)s.scrollIntoView({behavior:"smooth"})};
+$("#resetBtn").onclick=()=>{if(confirm("Wirklich den ganzen Fortschritt löschen?")){state={...fresh};streak=0;save();renderStart()}};
+renderStart();
+</script>
+</body>
+</html>
