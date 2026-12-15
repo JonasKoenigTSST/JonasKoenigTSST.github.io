@@ -176,7 +176,7 @@ const CONFIG = {
   storageKey: "umstellen-von-gleichungen-k11",
   subject: "Mathematik · Klasse 11",
   title: "Umstellen von Gleichungen",
-  intro: "Isoliere die Variable – von einfachen linearen Gleichungen bis zu Formeln aus der Physik. Mit Tipps, Erklärungen und Abzeichen. Dein Fortschritt wird auf diesem Gerät gespeichert.",
+  intro: "Jede Runde neue Aufgaben mit zufälligen Zahlen! Isoliere die Variable – von einfachen linearen Gleichungen bis zu Formeln aus der Physik. Mit Tipps, Erklärungen und Abzeichen. Dein Fortschritt wird auf diesem Gerät gespeichert.",
   teacher: "Jonas König",
   roundLength: 5,
   levels: {
@@ -297,6 +297,130 @@ const CONFIG = {
   rightMsgs: ["Richtig! 🎉","Stark! 💪","Genau so! ✅","Sauber umgestellt! ⭐","Volltreffer! 🎯"],
   levelNames: ["Neuling","Umformer:in","Waagen-Profi","Formel-Könner:in","Gleichungs-Expert:in","Meister:in","Legende"]
 };
+/* ZUFALLS-AUFGABEN: Jede Runde werden neue Aufgaben mit zufälligen Zahlen erzeugt
+   und mit den festen Aufgaben aus CONFIG gemischt. */
+const GEN = (()=>{
+  const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  const RNZ=(a,b)=>{let n;do{n=R(a,b)}while(n===0);return n};
+  const any=a=>a[Math.floor(Math.random()*a.length)];
+  const N=n=>n<0?"−"+(-n):String(n);                 // Zahl mit echtem Minus
+  const S=n=>n===0?"":n<0?" − "+(-n):" + "+n;         // „+ 3“ / „− 3“
+  const co=(a,v="x")=>a===1?v:a===-1?"−"+v:N(a)+v;    // 3x, −x, x
+  const ans=n=>[String(n),N(n)];
+  const op=n=>n<0?"+"+(-n):"−"+n;                     // Umkehr-Rechnung zu „+n“
+  const dec=t=>String(t/10).replace(".",",");          // Zehntel als Dezimalzahl
+  // Auswahl: erste Option = richtig, doppelte werden ersetzt (Reihenfolge mischt die Seite selbst)
+  const choice=(q,right,wrongs,extra,hint,explain)=>{const o=[right];for(const w of [...wrongs,...(extra||[])]){if(o.length>=3)break;if(!o.includes(w))o.push(w)}return {type:"choice",q,options:o,a:0,hint,explain}};
+  const gap=(q,n,hint,explain)=>({type:"gap",q,a:ans(n),hint,explain});
+
+  // Formel-Listen: [Formel, gesuchte Größe, richtig, falsch, falsch]
+  const F1=[["U = R · I","I","I = U / R","I = U · R","I = R / U"],["s = v · t","t","t = s / v","t = s · v","t = v / s"],["A = a · b","b","b = A / a","b = A − a","b = a / A"],["F = m · a","a","a = F / m","a = F · m","a = m / F"],["P = U · I","U","U = P / I","U = P · I","U = I / P"],["y = x + c","x","x = y − c","x = y + c","x = c − y"],["W = F · s","s","s = W / F","s = W · F","s = F / W"],["Q = c · m · ΔT","m","m = Q / (c · ΔT)","m = Q · c · ΔT","m = c · ΔT / Q"]];
+  const F2=[["u = 2a + 2b","a","a = (u − 2b) / 2","a = u/2 − 2b","a = u − b/2"],["y = m · x + b","x","x = (y − b) / m","x = y/m − b","x = (y + b) / m"],["ρ = m / V","V","V = m / ρ","V = m · ρ","V = ρ / m"],["E = ½ · m · v²","m","m = 2E / v²","m = E / (2v²)","m = 2v² / E"],["A = ½ · g · h","h","h = 2A / g","h = A / (2g)","h = g / (2A)"],["v = s / t","t","t = s / v","t = v · s","t = v / s"],["P = W / t","W","W = P · t","W = P / t","W = t / P"],["s = ½ · a · t²","a","a = 2s / t²","a = s / (2t²)","a = 2t² / s"]];
+  const F3=[["E = ½ · m · v²","v (v > 0)","v = √(2E / m)","v = 2E / m","v = √(E / (2m))"],["A = π · r²","r (r > 0)","r = √(A / π)","r = A / π","r = √A / π"],["1/f = 1/g + 1/b","f","f = g·b / (g + b)","f = g + b","f = (g + b) / (g·b)"],["V = ⅓ · π · r² · h","h","h = 3V / (π · r²)","h = V / (3π · r²)","h = 3V · π · r²"],["s = ½ · a · t²","t (t > 0)","t = √(2s / a)","t = 2s / a","t = √(s / (2a))"],["F = G · m₁ · m₂ / r²","r (r > 0)","r = √(G · m₁ · m₂ / F)","r = G · m₁ · m₂ / F","r = √(F / (G · m₁ · m₂))"],["T = 2π · √(l / g)","l","l = g · T² / (4π²)","l = T² / (4π² · g)","l = 4π² · g / T²"],["K = K₀ · (1 + p/100)","p","p = 100 · (K/K₀ − 1)","p = K/K₀ − 100","p = 100 · K/K₀ − 1"]];
+  const formula=list=>()=>{const f=any(list);return choice(`Stelle ${f[0]} nach ${f[1]} um.`,f[2],[f[3],f[4]],[],"Arbeite dich Schritt für Schritt von außen nach innen vor – immer mit der Umkehr-Rechnung.",`${f[0]}  →  ${f[2]}`)};
+
+  // √(x + a) = x − c mit genau einer gültigen Lösung (die zweite ist eine Scheinlösung)
+  const wurzel=()=>{let c,x0,a;do{c=R(1,5);x0=c+R(2,6);a=(x0-c)**2-x0}while(a===0);const x1=2*c+1-x0;
+    return {c,x0,x1,a,lines:[`√(x${S(a)}) = x − ${c}`,`x${S(a)} = x² − ${2*c}x + ${c*c}   | quadrieren`,`0 = x² − ${2*c+1}x${S(c*c-a)}`,`x = ${N(x0)} oder x = ${N(x1)}`,`Probe: nur x = ${N(x0)} passt`]}};
+
+  return {
+  linear:{
+    basis:[
+      ()=>{const x=R(2,15),a=R(2,12);return gap(`x + ${a} = ${x+a}   →   x = ___`,x,`Rechne auf beiden Seiten −${a}.`,`x = ${x+a} − ${a} = ${x}.`)},
+      ()=>{const x=R(2,12),a=R(2,9);return gap(`${a}x = ${a*x}   →   x = ___`,x,`Teile beide Seiten durch ${a}.`,`x = ${a*x} : ${a} = ${x}.`)},
+      ()=>{const a=R(2,12),b=R(1,15);return gap(`x − ${a} = ${b}   →   x = ___`,a+b,`Die Umkehrung von −${a} ist +${a}.`,`x = ${b} + ${a} = ${a+b}.`)},
+      ()=>{const a=R(2,6),b=R(2,9);return gap(`x : ${a} = ${b}   →   x = ___`,a*b,`Die Umkehrung von „: ${a}“ ist „· ${a}“.`,`x = ${b} · ${a} = ${a*b}.`)},
+      ()=>{const a=R(2,6),x=R(1,9),b=R(1,12),c=a*x+b;return choice(`Welcher erste Schritt ist bei ${a}x + ${b} = ${c} sinnvoll?`,`auf beiden Seiten −${b}`,[`auf beiden Seiten +${b}`,`nur links −${b}`],[],"Erst die Zahl ohne x wegschaffen – und immer auf beiden Seiten.",`${a}x = ${c-b}  →  x = ${x}.`)},
+      ()=>{const a=R(2,9),x=R(2,10),b=a*x,ok=Math.random()<.5,shown=ok?x:x+R(1,3)*(Math.random()<.5?1:-1)+0;return {type:"truefalse",q:`Aus ${a}x = ${b} folgt x = ${N(shown)}.`,a:shown===x,hint:`Teile ${b} durch ${a}.`,explain:`${a}x = ${b} | :${a}  →  x = ${x}.`}}
+    ],
+    standard:[
+      ()=>{const a=R(2,9),x=RNZ(-6,10),b=RNZ(-15,15),c=a*x+b;return gap(`${a}x${S(b)} = ${N(c)}   →   x = ___`,x,`Erst ${op(b)}, dann :${a}.`,`${a}x = ${N(c-b)}  →  x = ${N(x)}.`)},
+      ()=>{const a=R(2,6),b=RNZ(-5,8),x=RNZ(-5,10),c=a*(x+b);return gap(`${a}(x${S(b)}) = ${N(c)}   →   x = ___`,x,`Teile zuerst durch ${a} (oder löse die Klammer auf).`,`x${S(b)} = ${N(x+b)}  →  x = ${N(x)}.`)},
+      ()=>{let a,b,c,d,x;do{c=R(1,5);a=c+R(1,5);x=RNZ(-6,8);b=RNZ(-10,10);d=(a-c)*x+b}while(d===0);return gap(`${co(a)}${S(b)} = ${co(c)}${S(d)}   →   x = ___`,x,`Bring alle x nach links: −${co(c)}.`,`${co(a-c)}${S(b)} = ${N(d)}  →  ${co(a-c)} = ${N(d-b)}  →  x = ${N(x)}.`)},
+      ()=>{const a=R(2,6),k=RNZ(-4,8),b=R(1,9);return gap(`x/${a} + ${b} = ${N(k+b)}   →   x = ___`,a*k,`Erst −${b}, dann ·${a}.`,`x/${a} = ${N(k)}  →  x = ${N(a*k)}.`)},
+      ()=>{const b=R(1,10),x=RNZ(-9,9);return gap(`${b} − x = ${N(b-x)}   →   x = ___`,x,`Erst −${b}, dann mal (−1).`,`−x = ${N(-x)}  →  x = ${N(x)}.`)}
+    ],
+    profi:[
+      ()=>{let a,b,d;do{a=R(2,4);b=R(2,4);d=R(2,5)}while(a*b===d);const c=R(1,5),e=R(1,5),x=RNZ(-4,6),f=a*(b*x-c)-d*(x-e);
+        return gap(`${a}(${b}x − ${c}) − ${d}(x − ${e}) = ${N(f)}   →   x = ___`,x,`Klammern auflösen – Achtung: −${d} · (−${e}) = +${d*e}.`,`${a*b}x − ${a*c} − ${d}x + ${d*e} = ${N(f)}  →  ${co(a*b-d)}${S(d*e-a*c)} = ${N(f)}  →  x = ${N(x)}.`)},
+      ()=>{let q,s,x,k,p,r;do{q=R(2,5);s=R(2,5);x=R(-5,9);k=RNZ(-3,5);p=q*k-x;r=x-s*k}while(q===s||p===0||r===0);
+        return gap(`(x${S(p)}) / ${q} = (x${S(-r)}) / ${s}   →   x = ___`,x,`Mit ${q*s} multiplizieren (Hauptnenner).`,`${s}(x${S(p)}) = ${q}(x${S(-r)})  →  x = ${N(x)}.`)},
+      ()=>{const x=R(2,9),A2=R(1,4),A1=A2+R(1,3),B1=R(1,15),B2=(A1-A2)*x+B1;
+        return choice(`Löse ${dec(A1)}x + ${dec(B1)} = ${dec(A2)}x + ${dec(B2)}.`,`x = ${x}`,[`x = ${dec(x)}`,`x = ${x+R(1,4)}`],[`x = ${x*10}`],`−${dec(A2)}x und −${dec(B1)} auf beiden Seiten.`,`${dec(A1-A2)}x = ${dec(B2-B1)}  →  x = ${x}.`)},
+      ()=>{const a=R(2,6),b=R(1,9),k=Math.random()<.5?0:RNZ(-5,5);return {type:"truefalse",q:`Die Gleichung ${a}(x + ${b}) = ${a}x + ${a*b+k} hat keine Lösung.`,a:k!==0,hint:"Löse die Klammer auf und vergleiche beide Seiten.",
+        explain:k!==0?`Es bleibt ${a*b} = ${N(a*b+k)} – ein Widerspruch. Keine Lösung.`:`Beide Seiten sind gleich – jede Zahl ist eine Lösung (allgemeingültig).`}},
+      ()=>{const q=R(2,5),p=R(1,q-1),k=R(1,6),b=R(1,9),x=q*k;return gap(`${p}/${q} · x − ${b} = ${N(p*k-b)}   →   x = ___`,x,`Erst +${b}, dann mal ${q}/${p}.`,`${p}/${q} · x = ${p*k}  →  x = ${p*k} · ${q}/${p} = ${x}.`)}
+    ]},
+  formeln:{
+    basis:[
+      formula(F1),formula(F1),
+      ()=>{const I=R(2,10),Rr=R(2,20);return gap(`U = R · I mit U = ${I*Rr} V und R = ${Rr} Ω.   I = ___ A`,I,"Erst umstellen: I = U / R.",`I = ${I*Rr} : ${Rr} = ${I} A.`)},
+      ()=>{const t=R(2,10),v=R(3,25);return gap(`s = v · t mit s = ${v*t} m und v = ${v} m/s.   t = ___ s`,t,"Erst umstellen: t = s / v.",`t = ${v*t} : ${v} = ${t} s.`)},
+      ()=>{const m=R(2,15),a=R(2,10);return gap(`F = m · a mit F = ${m*a} N und a = ${a} m/s².   m = ___ kg`,m,"Erst umstellen: m = F / a.",`m = ${m*a} : ${a} = ${m} kg.`)},
+      ()=>{const a=R(2,12),b=R(2,12);return gap(`A = a · b mit A = ${a*b} cm² und a = ${a} cm.   b = ___ cm`,b,"Erst umstellen: b = A / a.",`b = ${a*b} : ${a} = ${b} cm.`)}
+    ],
+    standard:[
+      formula(F2),formula(F2),
+      ()=>{const m=R(2,6),x=RNZ(-4,8),b=RNZ(-9,9),y=m*x+b;return gap(`y = ${m}x${S(b)} und y = ${N(y)}.   x = ___`,x,`Setze y ein und löse nach x auf.`,`${N(y)} = ${m}x${S(b)}  →  ${m}x = ${N(y-b)}  →  x = ${N(x)}.`)},
+      ()=>{const a=R(2,15),b=R(2,15);return gap(`Rechteck: u = 2a + 2b mit u = ${2*a+2*b} cm und b = ${b} cm.   a = ___ cm`,a,"a = (u − 2b) / 2",`a = (${2*a+2*b} − ${2*b}) : 2 = ${a} cm.`)},
+      ()=>{const V=R(2,10),r=R(2,9);return gap(`ρ = m / V mit ρ = ${r} g/cm³ und m = ${r*V} g.   V = ___ cm³`,V,"V = m / ρ",`V = ${r*V} : ${r} = ${V} cm³.`)},
+      ()=>{const v=R(2,10),m=R(1,10)*2,E=m*v*v/2;return gap(`E = ½ · m · v² mit E = ${E} J und v = ${v} m/s.   m = ___ kg`,m,"m = 2E / v²",`m = 2 · ${E} : ${v*v} = ${m} kg.`)},
+      ()=>{let g,h;do{g=R(2,12);h=R(2,12)}while((g*h)%2);return gap(`Dreieck: A = ½ · g · h mit A = ${g*h/2} cm² und g = ${g} cm.   h = ___ cm`,h,"h = 2A / g",`h = 2 · ${g*h/2} : ${g} = ${h} cm.`)}
+    ],
+    profi:[
+      formula(F3),formula(F3),
+      ()=>{const m=R(1,5)*2,v=R(2,12),E=m*v*v/2;return gap(`E = ½ · m · v² mit E = ${E} J und m = ${m} kg.   v = ___ m/s`,v,"v = √(2E / m)",`v = √(2 · ${E} : ${m}) = √${v*v} = ${v} m/s.`)},
+      ()=>{const [g,b,f]=any([[3,6,2],[4,12,3],[6,12,4],[10,15,6],[12,6,4],[20,30,12],[6,3,2],[12,4,3],[8,8,4],[30,20,12]]);return gap(`1/f = 1/g + 1/b mit g = ${g} cm und b = ${b} cm.   f = ___ cm`,f,"f = g·b / (g + b)",`f = ${g*b} / ${g+b} = ${f} cm.`)},
+      ()=>{const K0=any([100,200,400,500,1000,2000]),p=R(1,12),K=K0*(100+p)/100;return gap(`K = K₀ · (1 + p/100) mit K = ${K} € und K₀ = ${K0} €.   p = ___ (%)`,p,"p = 100 · (K/K₀ − 1)",`K/K₀ = ${dec((100+p)/10)}  →  p = ${p}.`)},
+      ()=>{const h=R(2,12),G=R(1,10)*3,V=G*h/3;return gap(`Pyramide: V = ⅓ · G · h mit V = ${V} cm³ und G = ${G} cm².   h = ___ cm`,h,"h = 3V / G",`h = 3 · ${V} : ${G} = ${h} cm.`)},
+      ()=>{const t=R(2,8),a=R(1,5)*2,s=a*t*t/2;return gap(`s = ½ · a · t² mit s = ${s} m und a = ${a} m/s².   t = ___ s`,t,"t = √(2s / a)",`t = √(2 · ${s} : ${a}) = √${t*t} = ${t} s.`)}
+    ]},
+  potenzen:{
+    basis:[
+      ()=>{const n=R(2,15);return gap(`x² = ${n*n} (x > 0)   →   x = ___`,n,"Ziehe die Wurzel.",`x = √${n*n} = ${n}.`)},
+      ()=>{const n=R(2,15);return gap(`√x = ${n}   →   x = ___`,n*n,"Quadriere beide Seiten.",`x = ${n}² = ${n*n}.`)},
+      ()=>{const x=R(2,9),b=R(2,9);return gap(`${x*b} / x = ${b}   →   x = ___`,x,`Erst ·x, dann :${b}.`,`${x*b} = ${b}x  →  x = ${x}.`)},
+      ()=>{const a=R(2,5),n=R(2,9);return gap(`${a}x² = ${a*n*n} (x > 0)   →   x = ___`,n,`Erst :${a}, dann Wurzel.`,`x² = ${n*n}  →  x = ${n}.`)},
+      ()=>{const n=R(2,6);return gap(`x³ = ${n**3}   →   x = ___`,n,"Welche Zahl ergibt dreimal mit sich selbst multipliziert …?",`${n} · ${n} · ${n} = ${n**3}, also x = ${n}.`)},
+      ()=>{const n=R(2,12);return choice(`x² = ${n*n} hat die Lösungen …`,`x = ${n} und x = −${n}`,[`nur x = ${n}`,`keine`],[],`Auch (−${n})² ergibt ${n*n}.`,`x = ${n} oder x = −${n}.`)}
+    ],
+    standard:[
+      ()=>{const n=R(2,9),a=RNZ(-10,15),x=n*n-a;return gap(`√(x${S(a)}) = ${n}   →   x = ___`,x,`Quadrieren: x${S(a)} = ${n*n}.`,`x = ${n*n}${S(-a)} = ${N(x)}. Probe: √${n*n} = ${n} ✓`)},
+      ()=>{const d=R(2,6),k=R(1,6),b=R(1,8);return gap(`${d*k} / (x − ${b}) = ${d}   →   x = ___`,b+k,`Mit (x − ${b}) multiplizieren.`,`${d*k} = ${d}(x − ${b})  →  x − ${b} = ${k}  →  x = ${b+k}.`)},
+      ()=>{const a=R(1,8),n=R(2,6);return choice(`Löse (x − ${a})² = ${n*n}.`,`x = ${a+n} oder x = ${N(a-n)}`,[`nur x = ${a+n}`,`x = ${a+n*n} oder x = ${N(a-n*n)}`],[],`x − ${a} = ${n} oder x − ${a} = −${n}.`,`x = ${a} + ${n} = ${a+n} oder x = ${a} − ${n} = ${N(a-n)}.`)},
+      ()=>{const n=R(2,5),a=R(2,20);return gap(`x³ + ${a} = ${n**3+a}   →   x = ___`,n,`Erst −${a}, dann dritte Wurzel.`,`x³ = ${n**3}  →  x = ${n}.`)},
+      ()=>{const b=any([2,3,5]),n=b===2?R(2,8):b===3?R(2,5):R(2,4);return choice(`Löse ${b}^x = ${b**n}.`,`x = ${n}`,[`x = ${n+1}`,`x = ${b**n/b}`],[`x = ${n-1}`,`x = ${b**n}`],`${b} · ${b} · … – wie oft bis ${b**n}?`,`${b}^${n} = ${b**n}, also x = ${n}.`)},
+      ()=>{const b=R(1,8),d=R(2,6),k=R(1,6),bad=Math.random()<.5,t=bad?b:b+k;return {type:"truefalse",q:`Bei ${d*k} / (x − ${b}) = ${d} darf x = ${t} eingesetzt werden.`,a:!bad,hint:"Wird der Nenner 0?",explain:bad?`Für x = ${b} wird der Nenner 0 – nicht erlaubt (Definitionsmenge).`:`Für x = ${t} ist der Nenner ${t-b} ≠ 0 – erlaubt.`}}
+    ],
+    profi:[
+      ()=>{const w=wurzel();return gap(`${w.lines[0]}   →   x = ___`,w.x0,"Quadrieren, quadratische Gleichung lösen – und unbedingt die Probe machen!",w.lines.slice(1).map(l=>l.replace("   | quadrieren","")).join("  →  ")+".")},
+      ()=>{const r=R(1,5),p=r+1,q=R(1,6),s=R(1,6),x=p*s+r*q;return choice(`Löse ${p} / (x + ${q}) = ${r} / (x − ${s}).`,`x = ${x}`,[`x = ${N(-x)}`,`x = ${s}`],[`x = ${x+1}`],"Über Kreuz multiplizieren.",`${p}(x − ${s}) = ${r}(x + ${q})  →  ${co(p-r)} = ${p*s+r*q}  →  x = ${x}.`)},
+      ()=>{const n=R(-3,6),v=n>=0?String(10**n):"0,"+"0".repeat(-n-1)+"1";return gap(`10^x = ${v}   →   x = ___`,n,"Zähle die Stellen – bei Kommazahlen wird x negativ.",`10^${N(n)} = ${v}, also x = ${N(n)}.`)},
+      ()=>{const a=R(2,20),[b,l]=any([["e","ln"],["2","log₂"],["10","lg"]]);return choice(`Stelle ${b}^x = ${a} nach x um.`,`x = ${l}(${a})`,[`x = ${a} / ${b}`,`x = √${a}`],[],"Die Umkehrung der Potenz ist der Logarithmus.",`x = ${l}(${a}).`)},
+      ()=>{const n=R(2,5);return gap(`x⁴ = ${n**4} (x > 0)   →   x = ___`,n,"Zweimal die Wurzel ziehen.",`x² = ${n*n}  →  x = ${n}.`)},
+      ()=>{const n=R(2,9),neg=Math.random()<.5;return {type:"truefalse",q:`√x = ${neg?"−":""}${n} hat die Lösung x = ${n*n}.`,a:!neg,hint:`Mach die Probe: Was ist √${n*n}?`,explain:neg?`√${n*n} = ${n}, nicht −${n}. Eine Wurzel ist nie negativ – keine Lösung.`:`√${n*n} = ${n} ✓`}}
+    ]},
+  schritte:{
+    basis:[
+      ()=>{const a=R(2,9),x=R(1,10),b=R(1,15),c=a*x+b;return {type:"sort",q:`Löse ${a}x + ${b} = ${c}. Bringe die Zeilen in die richtige Reihenfolge.`,items:[`${a}x + ${b} = ${c}`,`${a}x = ${c-b}   | −${b}`,`x = ${x}   | :${a}`],hint:"Zuerst die Zahl ohne x wegschaffen.",explain:`${a}x = ${c-b}  →  x = ${x}.`}},
+      ()=>{const a=R(2,5),k=R(1,9),b=R(1,9);return {type:"sort",q:`Löse x/${a} − ${b} = ${N(k-b)}. Bringe die Zeilen in die richtige Reihenfolge.`,items:[`x/${a} − ${b} = ${N(k-b)}`,`x/${a} = ${k}   | +${b}`,`x = ${a*k}   | ·${a}`],hint:`Erst +${b}, dann ·${a}.`,explain:`x/${a} = ${k}  →  x = ${a*k}.`}},
+      ()=>{const a=R(2,9),b=R(2,20),t=any([[`x − ${a} = ${b}`,`+${a} auf beiden Seiten`],[`x + ${a} = ${b+a}`,`−${a} auf beiden Seiten`],[`${a} · x = ${a*b}`,`:${a} auf beiden Seiten`],[`x : ${a} = ${b}`,`·${a} auf beiden Seiten`]]);
+        return choice(`Welche Umformung löst ${t[0]}?`,t[1],[`+${a} auf beiden Seiten`,`−${a} auf beiden Seiten`,`:${a} auf beiden Seiten`,`·${a} auf beiden Seiten`],[],"Nimm die Umkehr-Rechnung.",`${t[0]}  | ${t[1].replace(" auf beiden Seiten","")}`)}
+    ],
+    standard:[
+      ()=>{const a=R(2,6),b=R(1,8),x=R(1,12),c=a*(x-b);return {type:"sort",q:`Löse ${a}(x − ${b}) = ${N(c)}. Bringe die Zeilen in die richtige Reihenfolge.`,items:[`${a}(x − ${b}) = ${N(c)}`,`${a}x − ${a*b} = ${N(c)}   | Klammer auflösen`,`${a}x = ${a*x}   | +${a*b}`,`x = ${x}   | :${a}`],hint:"Zuerst die Klammer.",explain:`${a}x = ${a*x}  →  x = ${x}.`}},
+      ()=>{const a=R(2,5),b=a*R(1,3),x=R(1,8),c=a*x+b;return choice(`Wo steckt der Fehler?  ${a}x + ${b} = ${c}  →  ${a}x = ${c+b}  →  x = ${(c+b)/a}`,`Im ersten Schritt: Es muss −${b} heißen`,["Im zweiten Schritt","Es gibt keinen Fehler"],[],`Was ist ${c} − ${b}?`,`Richtig: ${a}x = ${c-b}  →  x = ${x}.`)},
+      ()=>{const v=R(2,9),t=R(2,9),s0=R(1,20),s=v*t+s0;return {type:"sort",q:`Löse ${s} = ${v} · t + ${s0} nach t. Bringe die Zeilen in die richtige Reihenfolge.`,items:[`${s} = ${v} · t + ${s0}`,`${s-s0} = ${v} · t   | −${s0}`,`t = ${t}   | :${v}`],hint:`Erst ${s0} wegschaffen, dann durch ${v} teilen.`,explain:`t = ${s-s0} : ${v} = ${t}.`}},
+      ()=>{const c=R(2,6),a=c+R(1,5),x=R(1,8),d=(a-c)*x;return choice(`Bei ${a}x = ${c}x + ${d}: Was ist ein guter erster Schritt?`,`−${c}x auf beiden Seiten`,[`:${a} auf beiden Seiten`,`+${d} auf beiden Seiten`],[],"Alle x auf eine Seite bringen.",`${co(a-c)} = ${d}  →  x = ${x}.`)}
+    ],
+    profi:[
+      ()=>{const w=wurzel();return {type:"sort",q:`Löse ${w.lines[0]}. Bringe die Zeilen in die richtige Reihenfolge.`,items:w.lines,hint:"Quadrieren → quadratische Gleichung → Probe.",explain:`Für x = ${N(w.x1)} ist die rechte Seite negativ – Scheinlösung. Also nur x = ${N(w.x0)}.`}},
+      ()=>{const a=R(2,9);return choice(`Wo steckt der Fehler?  x² = ${a}x  →  x = ${a}`,`Die Lösung x = 0 geht verloren (es wurde durch x geteilt)`,[`Es muss x = ${a*a} heißen`,"Es gibt keinen Fehler"],[],"Darf man einfach durch x teilen?",`Besser: x² − ${a}x = 0  →  x(x − ${a}) = 0  →  x = 0 oder x = ${a}.`)},
+      ()=>{const a=R(1,9),b=R(1,9);return choice(`Löse (x + ${a}) / (x − ${b}) = 0.`,`x = −${a}`,[`x = ${b}`,`x = −${a} und x = ${b}`],[],"Ein Bruch ist 0, wenn der Zähler 0 ist – der Nenner darf nicht 0 sein.",`x + ${a} = 0  →  x = −${a}. x = ${b} ist nicht erlaubt (Nenner 0).`)},
+      ()=>{const a=R(2,5),k=R(1,5),b=R(1,9),c=R(2,4);const x=a*k;return {type:"sort",q:`Löse ${c}(x/${a} + ${b}) = ${c*(k+b)}. Bringe die Zeilen in die richtige Reihenfolge.`,items:[`${c}(x/${a} + ${b}) = ${c*(k+b)}`,`x/${a} + ${b} = ${k+b}   | :${c}`,`x/${a} = ${k}   | −${b}`,`x = ${x}   | ·${a}`],hint:`Von außen nach innen: erst :${c}, dann −${b}, dann ·${a}.`,explain:`x = ${k} · ${a} = ${x}.`}}
+    ]}
+  };
+})();
 /* ===================== Ende CONFIG – ab hier Technik ===================== */
 
 const $=s=>document.querySelector(s);
@@ -348,7 +472,7 @@ function renderStart(){
 function renderBadges(){$("#badges").innerHTML=BADGES.map(b=>`<div class="badge ${state.badges[b.id]?'':'locked'}"><div class="e">${b.e}</div><b>${b.n}</b><small>${b.d}</small></div>`).join("")}
 
 function startMission(id){
-  const m=CONFIG.missions.find(x=>x.id===id);const pool=m[state.level]||[];
+  const m=CONFIG.missions.find(x=>x.id===id);const gens=((typeof GEN!=="undefined"&&GEN[id])||{})[state.level]||[];const pool=[...(m[state.level]||[])];const seen=new Set(pool.map(q=>q.q));for(let t=0;t<60&&pool.length<(m[state.level]||[]).length+12&&gens.length;t++){try{const q=gens[Math.floor(Math.random()*gens.length)]();if(!seen.has(q.q)){seen.add(q.q);pool.push(q)}}catch(e){}}
   run={m,qs:shuffle(pool).slice(0,CONFIG.roundLength),i:0,results:[],tries:0,hint:false};
   $("#game").hidden=false;showQ();$("#game").scrollIntoView({behavior:"smooth",block:"start"});
 }
